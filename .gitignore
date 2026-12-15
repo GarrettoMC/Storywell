@@ -1,0 +1,10 @@
+node_modules/
+__pycache__/
+*.exe
+*.deb
+*.zip
+*.tmp
+.env*
+library.json
+previous-session.json
+unreadable-*.json

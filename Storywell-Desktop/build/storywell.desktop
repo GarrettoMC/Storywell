@@ -1,0 +1,13 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Storywell
+GenericName=Creative Writing Studio
+Comment=Plan scenes, clip notes and write a manuscript
+Exec=/opt/storywell/storywell
+Icon=storywell
+Terminal=false
+Categories=Office;WordProcessor;
+Keywords=writing;novel;story;outline;notes;draft;
+StartupWMClass=Storywell
+StartupNotify=true
