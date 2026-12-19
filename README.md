@@ -2,6 +2,12 @@
 
 Write a story from the first scene outline to a finished manuscript. Storywell runs offline on a 64-bit Windows or Linux desktop and saves your work locally.
 
+## Interactive writing walkthrough
+
+Open **Help → Interactive walkthrough** or press **F2** in the desktop app. The 66 lessons use *The Silent Bell* to show how scenes become chapters. The walkthrough opens beside the editor and includes the practice project and narration script. **F1** still opens quick help.
+
+To update an existing **1.1.0** Windows installation, close Storywell and download this repository with **Code → Download ZIP**. Extract it, open `Storywell-Desktop/app`, and copy **both** `main.cjs` and `Storywell-Walkthrough.html` into `%LOCALAPPDATA%\Programs\Storywell\resources\app`. Replace the old main file and reopen Storywell. For a portable copy, use the `resources\app` folder beside Storywell.exe. Leave the Writing folder alone.
+
 ## Chapters in the 1.1.0 source
 
 Choose **Projects → New project → Chapters** for numbered chapters with separate drafts, summaries and author’s notes. **Projects → Make a chaptered copy** preserves an existing project. Use **Split at cursor** in Draft to divide the manuscript. Export a chapter as text or save the full manuscript as Word or plain text.
