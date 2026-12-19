@@ -1,13 +1,22 @@
-Storywell Desktop 1.0.0
+Storywell Desktop 1.1.0
 
 Windows 10, 64-bit
-Run Storywell-Setup-1.0.0-x64.exe. It installs for your account and adds Start menu and desktop shortcuts. The installer is unsigned. You can verify the SHA-256 checksum before running it. Use Windows Settings → Apps to uninstall.
+Run Storywell-Setup-1.1.0-x64.exe. It installs for your account and adds Start menu and desktop shortcuts. The installer is unsigned. You can verify the SHA-256 checksum before running it. Use Windows Settings → Apps to uninstall.
 
 Linux Mint Cinnamon, 64-bit
-Open storywell_1.0.0_amd64.deb in the package installer. Select Install Package and then open Menu → Office → Storywell. For a terminal installation from the download folder, use sudo apt install ./storywell_1.0.0_amd64.deb. Targets Mint 21 and 22 on Intel or AMD PCs. Some system libraries may need to be downloaded during installation.
+Open storywell_1.1.0_amd64.deb in the package installer. Select Install Package and then open Menu → Office → Storywell. For a terminal installation from the download folder, use sudo apt install ./storywell_1.1.0_amd64.deb. Targets Mint 21 and 22 on Intel or AMD PCs. Some system libraries may need to be downloaded during installation.
 
 Getting started
 Open Projects → New project, or try the editable lighthouse story. Each template creates a separate project. Click the pencil to edit a scene. Assign cards using the paperclip line under a card in Notes. In Outline, drag a card onto another scene to move it. Drop a card or scene on the Draft tab to append it. In Draft, drag a piece to the desired position or click it to insert at the cursor.
+
+Writing in chapters
+Choose Projects → New project → Chapters. In Outline, use the three dots to title a chapter or change its position. Each chapter can have several scenes. Moving a scene changes the outline only. Your prose stays in its chapter.
+
+In Draft, use the chapter list or arrows to switch chapters. Add chapter creates a blank draft. The pencil lets you rename or reorder a chapter, add a summary and author’s notes, or delete a chapter. Deleting a chapter removes its prose and scenes. Its note cards stay in Notes.
+
+For an existing story, choose Projects → Make a chaptered copy. Each section becomes a chapter. The entire draft starts in Chapter 1. Put the cursor at a chapter break and choose Split at cursor to move everything after it into a new chapter. Keep your original project until you’ve checked the copy.
+
+Entire story previews all chapters with summaries and author’s notes. Copy chapter copies only that chapter’s prose. Export saves a single chapter as text or the entire manuscript with numbered headings in Word or plain text. Back up the project as JSON to keep summaries, author’s notes, scenes and cards. Use Storywell 1.1.0 or later to open chaptered projects and backups.
 
 Bring your writing from Brave or another computer
 In the old edition choose Export → Back up this project (.json). In the desktop app press Ctrl+O and select that file. Repeat for each project. Restoring creates a separate copy. Keep the old version until you have checked the imported work.

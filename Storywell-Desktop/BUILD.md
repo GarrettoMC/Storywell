@@ -15,7 +15,7 @@ Download the following official Electron v45.7.0 releases from https://github.co
     mv linux/electron linux/storywell
     desktop-file-validate "$SRC/build/storywell.desktop"
     python3 "$SRC/build/stage.py" mint
-    dpkg-deb --root-owner-group -Zxz -z5 --threads-max=2 -b mint storywell_1.0.0_amd64.deb
+    dpkg-deb --root-owner-group -Zxz -z5 --threads-max=2 -b mint storywell_1.1.0_amd64.deb
 
 The Debian package includes Electron's sandbox helper with its required root ownership and permissions. The app uses the sandbox on normal launches.
 
@@ -33,4 +33,4 @@ The Windows files are unsigned. The ZIP includes the entire program directory. T
 
 ## Checks
 
-Run node tests/library.cjs at the source archive root. The desktop integration test uses Node.js and Playwright with a fresh temporary HOME and XDG_CONFIG_HOME, a virtual display and EXECUTABLE pointing to the unpacked Linux binary. Run it in a disposable test environment. The test profile uses an isolated launch with Chromium's sandbox disabled for container compatibility. The shipping app does not include test switches. The tests substitute predetermined paths for the system file dialogs and intercept external browser launches.
+Run node tests/chapters.mjs and node tests/library.cjs at the source archive root. The desktop integration test uses Node.js and Playwright with a fresh temporary HOME and XDG_CONFIG_HOME, a virtual display and EXECUTABLE pointing to the unpacked Linux binary. Run it in a disposable test environment. The test profile uses an isolated launch with Chromium's sandbox disabled for container compatibility. The shipping app does not include test switches. The tests substitute predetermined paths for the system file dialogs and intercept external browser launches.

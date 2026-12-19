@@ -1,5 +1,5 @@
 import {manuscript} from './docx.js'
-import {templates, categories, statuses, uid, scenes, count, newScene, create, sample, restore, googleTarget} from './model.js'
+import {chaptered, newChapter, numberChapters, chapterCopy, heading, storyText, wordCount, templates, categories, statuses, uid, scenes, count, newScene, create, sample, restore, googleTarget} from './model.js'
 import {icon as i} from './icons.js'
 
 const $ = s=>document.querySelector(s)
@@ -16,13 +16,20 @@ let saveTimer, pending=false, editingForm=false
 let collapsed=false
 let page='Outline',selected,folded=new Set(),query='',kind='',filter=''
 let p,items,scene,group,position,dirty=false,drag,timer,submitHandler
+let otherWords=0
+const currentDraft=()=>chaptered(p)?group:p
+function ensureScene(g){
+  if(chaptered(p) && !g.scenes.length) g.scenes.push(newScene('First scene'))
+}
 function sync(){
   p=library.projects.find(x=>x.id===library.active)||library.projects[0]
   items=scenes(p)
-  scene=items.find(s=>s.id===selected)||items[0]
+  scene=items.find(s=>s.id===selected)||
+    (chaptered(p) && p.groups.find(g=>g.id===p.activeChapter)?.scenes[0])||items[0]
   selected=scene.id
   position=items.indexOf(scene)+1
   group=p.groups.find(g=>g.scenes.includes(scene))
+  if(chaptered(p)) p.activeChapter=group.id
 }
 function toast(msg){
   clearTimeout(timer)
@@ -41,6 +48,7 @@ function save(){
   if($('#saved')) $('#saved').innerHTML=saveLabel()
 }
 function update(){
+  sync()
   save()
   render()
 }
@@ -87,9 +95,13 @@ function render(){
   $('.tools').innerHTML=`<span id="saved">${saveLabel()}</span><button class="primary" data-do="export">${i('upload',16)}Export ${i('chevron-down',15)}</button>`
   $('#cover').innerHTML=`<div class="title"><h1>${esc(p.name)}</h1>${button('rename','pencil','Rename project')}</div>
     <div class="stats"><button data-do="templates">${i('layers',16)}${esc(p.template)}${i('chevron-down',14)}</button>
-    <span>${i('list-tree',16)}${total(items.length,'scene')}</span><span>${i('sticky-note',16)}${total(p.notes.length,'note')}</span><span class="wc">${total(count(p.draft),'word')}</span></div>`
+    ${chaptered(p)?`<span>${i('book-open',16)}${total(p.groups.length,'chapter')}</span>`:''}
+    <span>${i('list-tree',16)}${total(items.length,'scene')}</span><span>${i('sticky-note',16)}${total(p.notes.length,'note')}</span><span class="wc">${total(wordCount(p),'word')}</span></div>`
   $('#view').innerHTML=page==='Outline'?outline():page==='Notes'?notes():draft()
-  if(page==='Draft') $('#draft').value=p.draft
+  if(page==='Draft'){
+    $('#draft').value=currentDraft().draft
+    otherWords=chaptered(p)?wordCount(p)-count(group.draft):0
+  }
   if(page==='Outline' && oldId===p.id) $('.tree').scrollTop=scroll
 }
 function clips(id){return p.notes.filter(n=>n.scene===id)}
@@ -103,12 +115,15 @@ function outline(){
   <aside class="panel outline ${collapsed?'collapsed':''}">
     <div class="line"><h2>Story outline</h2>${button('collapse',collapsed?'chevron-right':'chevron-down',collapsed?'Show outline':'Hide outline','','icon collapse')}${button('addScene','plus','Add scene','','icon bordered',19)}</div>
     <div class="tree">${p.groups.map(g=>`<div class="group">
-    <div class="group-title"><button data-do="fold" data-id="${g.id}" aria-expanded="${!folded.has(g.id)}">${i(folded.has(g.id)?'chevron-right':'chevron-down',16)}<span>${esc(g.label)} <b>·</b> ${esc(g.title)}</span></button>${button('group','ellipsis','Edit section',g.id,'icon',18)}</div>
+    <div class="group-title"><button data-do="fold" data-id="${g.id}" aria-expanded="${!folded.has(g.id)}">${i(folded.has(g.id)?'chevron-right':'chevron-down',16)}<span>${esc(heading(g))}</span></button>${button('group','ellipsis',chaptered(p)?'Edit '+g.label:'Edit section',g.id,'icon',18)}</div>
     ${folded.has(g.id)?'':`<div class="branch">${g.scenes.map(sceneRow).join('')||button('addScene','plus','Add scene',g.id,'text')}</div>`}
     </div>`).join('')}</div>
-    ${button('addGroup','plus','Add section','','text')}
+    ${button('addGroup','plus',chaptered(p)?'Add chapter':'Add section','','text')}
   </aside>
   <article class="panel detail">
+    ${chaptered(p)?`<div class="chapter-info"><div class="line"><h3>${esc(heading(group))}</h3>
+    ${button('writeChapter','pen-line','Write chapter','','bordered')}</div>
+    <button class="synopsis" data-do="group" data-id="${group.id}">${esc(group.summary)||'Add a chapter summary'}</button></div>`:''}
     <div class="line"><div class="eyebrow">Scene ${number(position)}</div>
     <div class="actions"><button class="status s${scene.status}" data-do="status"><b></b>${statuses[scene.status]}${i('chevron-down',14)}</button>
     ${button('sceneMenu','ellipsis','Scene options','','icon',20)}</div></div>
@@ -132,7 +147,7 @@ function card(note){
 function options(entries,current){
   return entries.map(([value,label])=>`<option value="${esc(value)}" ${value===current?'selected':''}>${esc(label)}</option>`).join('')
 }
-const sceneOptions=current=>options(items.map((s,j)=>[s.id,number(j+1)+' · '+s.title]),current)
+const sceneOptions=current=>options(items.map((s,j)=>[s.id,(chaptered(p)?p.groups.find(g=>g.scenes.includes(s)).label+' · ':'')+number(j+1)+' · '+s.title]),current)
 const kindOptions=current=>options(Object.keys(categories).map(k=>[k,k]),current)
 function notesGrid(){
   return p.notes.filter(n=>(!kind||n.kind===kind)&&(!filter||n.scene===filter||(filter==='none'&&!n.scene))&&
@@ -150,16 +165,32 @@ function piece(s,type){
   const note=type==='note'
   return `<button draggable="true" class="piece ${note?s.kind:''}" data-do="insert" data-id="${s.id}" data-piece="${type}" title="Insert at cursor">${i('grip-vertical',16)}<span><strong>${esc(s.title)}</strong><small>${esc(s.body)}</small></span>${i('plus',16)}</button>`
 }
+function chapterBar(){
+  const n=p.groups.indexOf(group)
+  return `<div class="chapter-bar">
+    <div class="line">
+    ${n?button('previous','arrow-left','Previous chapter'):''}
+    <select id="chapter" aria-label="Choose chapter">${options(p.groups.map(g=>[g.id,heading(g)]),group.id)}</select>
+    ${n<p.groups.length-1?button('next','arrow-right','Next chapter'):''}
+    ${button('group','pencil','Edit chapter',group.id)}
+    ${button('addGroup','plus','Add chapter','','bordered')}</div>
+    <div class="line"><span>Chapter ${n+1} of ${p.groups.length}</span>
+    ${button('split','list-ordered','Split at cursor','','text')}
+    ${button('readStory','book-open','Entire story','','text')}</div>
+    ${group.summary?`<details><summary>Chapter summary</summary><p>${esc(group.summary)}</p></details>`:''}
+    </div>`
+}
 function draft(){
   return `<div class="split drafting">
     <aside class="panel palette"><h2>Story pieces</h2><p>Drag a scene or note into the draft, or click to insert at the cursor.</p>
     <select id="source" aria-label="Browse scenes">${sceneOptions(selected)}</select>
     <div class="pieces">${piece(scene,'scene')}${clips(selected).map(n=>piece(n,'note')).join('')}
     ${clips('').length?'<h4>Unclipped notes</h4>'+clips('').map(n=>piece(n,'note')).join(''):''}</div></aside>
-    <section class="panel manuscript"><div class="line"><h2>Draft</h2><div class="actions">
-    ${button('undo','undo-2','Undo')}${button('redo','redo-2','Redo')}${button('copy','copy','Copy draft','','bordered')}</div></div>
+    <section class="panel manuscript">${chaptered(p)?chapterBar():''}<div class="line draft-header"><h2>Draft</h2><div class="actions">
+    ${button('undo','undo-2','Undo')}${button('redo','redo-2','Redo')}${button(chaptered(p)?'copyCurrent':'copy','copy',chaptered(p)?'Copy chapter':'Copy draft','','bordered')}</div></div>
     <textarea id="draft" aria-label="Story draft" placeholder="Start writing or drag a story piece here…" spellcheck="true"></textarea>
-    <div class="line bottom"><span class="wc">${total(count(p.draft),'word')}</span>${button('docs','external-link','Copy & open Docs','','text')}</div></section></div>`
+    <div class="line bottom"><span id="draftCount">${total(count(currentDraft().draft),'word')}</span>${button(chaptered(p)?'docsCurrent':'docs','external-link','Copy & open Docs','','text')}</div>
+    ${chaptered(p)&&group.authorNotes?`<details class="end-notes"><summary>Author’s notes</summary><p>${esc(group.authorNotes)}</p></details>`:''}</section></div>`
 }
 
 function modal(title,html,ok='',handler=null,extra=''){
@@ -200,7 +231,7 @@ dialog.addEventListener('close',()=>{
   }
 })
 const field=(name,label,value='',required=true)=>`<label>${label}<input name="${name}" value="${esc(value)}" ${required?'required':''} maxlength="${required?160:2048}"></label>`
-const area=(label,value)=>`<label>${label}<textarea rows="5" name="body">${esc(value)}</textarea></label>`
+const area=(label,value,name='body')=>`<label>${label}<textarea rows="5" name="${name}">${esc(value)}</textarea></label>`
 const select=(name,label,html)=>`<label>${label}<select name="${name}">${html}</select></label>`
 const action=(name,img,label,id='')=>button(name,img,label,id,'menu')
 function confirmDelete(message,callback){
@@ -209,31 +240,80 @@ function confirmDelete(message,callback){
 }
 function projectDialog(){
   modal('Projects',library.projects.map(x=>`<div class="project">${action('choose',x.id===p.id?'check':'book-open',x.name,x.id)}${library.projects.length>1?button('deleteProject','trash-2','Delete project',x.id):''}</div>`).join('')+
-    '<hr>'+action('templates','plus','New project')+action('import','file-up','Restore from backup')+action('links','link-2','Google Docs & Drive links')+action('help','circle-help','How to use Storywell'))
+    '<hr>'+action('templates','plus','New project')+
+    (chaptered(p)?'':action('convert','book-open','Make a chaptered copy'))+action('import','file-up','Restore from backup')+action('links','link-2','Google Docs & Drive links')+action('help','circle-help','How to use Storywell'))
 }
 function newProject(){
   modal('New project',field('name','Project title')+
     select('template','Structure',options(Object.keys(templates).map(t=>[t,t]),p.template))+
     '<div id="preview"></div><p>Your current project stays in Projects.</p>','Create project',d=>choose(create(d.name.trim(),d.template),true))
-  const preview=()=>$('#preview').innerHTML=templates[$('[name=template]').value].map(([label,title,...list])=>`<b>${label} · ${title}</b><p>${list.join(' · ')}</p>`).join('')
+  const preview=()=>{
+    const t=$('[name=template]').value
+    $('#preview').innerHTML=t==='Chapters'
+      ? '<b>Chapter 1</b><p>Start with one scene. Add chapters as you write, each with its own title, summary, draft and author’s notes.</p>'
+      : templates[t].map(([label,title,...list])=>`<b>${label} · ${title}</b><p>${list.join(' · ')}</p>`).join('')
+  }
   $('[name=template]').onchange=preview
   preview()
 }
 function sceneDialog(adding,id){
   const s=adding?newScene(''):scene
   modal(adding?'Add scene':'Edit scene',field('title','Scene title',s.title)+
-    select('group','Section',options(p.groups.map(g=>[g.id,g.label+' · '+g.title]),id||group.id))+
+    select('group',chaptered(p)?'Chapter':'Section',options(p.groups.map(g=>[g.id,heading(g)]),id||group.id))+
     area('Summary',s.body)+select('status','Status',options(statuses.map((t,j)=>[j,t]),s.status)),adding?'Add scene':'Save scene',d=>{
       const dest=p.groups.find(g=>g.id===d.group)
       if(!adding && dest!==group) group.scenes.splice(group.scenes.indexOf(s),1)
       Object.assign(s,{title:d.title.trim(),body:d.body,status:Number(d.status)})
       if(adding || dest!==group) dest.scenes.push(s)
+      ensureScene(group)
       folded.delete(dest.id)
       selected=s.id
       update()
     })
 }
+function selectChapter(g){
+  selected=g.scenes[0].id
+  folded.delete(g.id)
+  update()
+  if(page==='Draft' && $('.chapter-bar').getBoundingClientRect().top<$('header').offsetHeight)
+    $('.manuscript').scrollIntoView({block:'start'})
+  if(page==='Outline') $('.row.active')?.scrollIntoView({block:'nearest'})
+}
+function chapterDialog(id,splitAt=null){
+  const g=p.groups.find(x=>x.id===id)
+  const splitting=splitAt!==null
+  const index=g?p.groups.indexOf(g):splitting?p.groups.indexOf(group)+1:p.groups.length
+  const positions=Array.from({length:p.groups.length+(g?0:1)},(_,j)=>[j,'Chapter '+(j+1)])
+  modal(g?'Edit '+g.label:splitting?'Split chapter':'Add chapter',
+    (splitting?'<p>Text after the cursor will move into the new chapter. The original outline stays in place.</p>':'')+
+    field('title','Chapter title (optional)',g?.title,false)+
+    (splitting?'':select('position','Position',options(positions,index)))+
+    area('Chapter summary',g?.summary||'','summary')+
+    area('Author’s notes',g?.authorNotes||'','authorNotes'),
+    g?'Save chapter':splitting?'Split chapter':'Add chapter',d=>{
+      const item=g||newChapter()
+      if(g) p.groups.splice(index,1)
+      if(splitting){
+        // Textarea offsets use LF even for imported Windows manuscripts.
+        const text=$('#draft').value
+        item.draft=text.slice(splitAt)
+        group.draft=text.slice(0,splitAt)
+      }
+      Object.assign(item,{title:d.title.trim(),summary:d.summary,authorNotes:d.authorNotes})
+      p.groups.splice(splitting?index:Number(d.position),0,item)
+      numberChapters(p)
+      if(g===group) update()
+      else selectChapter(item)
+    },g&&p.groups.length>1?button('deleteChapter','trash-2','Delete chapter',g.id,'icon danger'):'')
+}
+function readStory(){
+  modal(p.name,p.groups.map(g=>`<article class="reading"><h3>${esc(heading(g))}</h3>
+    ${g.summary?`<p>${esc(g.summary)}</p>`:''}
+    <div>${esc(g.draft)}</div>
+    ${g.authorNotes?`<p><strong>Author’s notes</strong><br>${esc(g.authorNotes)}</p>`:''}</article>`).join(''))
+}
 function groupDialog(id){
+  if(chaptered(p)) return chapterDialog(id)
   const g=p.groups.find(x=>x.id===id)
   modal(g?'Edit section':'Add section',field('label','Label',g?.label||'Part '+(p.groups.length+1))+field('title','Section title',g?.title),g?'Save':'Add section',d=>{
     if(g) Object.assign(g,d)
@@ -259,6 +339,7 @@ function moveScene(offset){
   const dest=p.groups.find(g=>g.scenes.includes(other))
   group.scenes.splice(group.scenes.indexOf(scene),1)
   dest.scenes.splice(dest.scenes.indexOf(other)+(offset>0?1:0),0,scene)
+  ensureScene(group)
   folded.delete(dest.id)
   update()
 }
@@ -269,9 +350,12 @@ function sceneMenu(){
 }
 
 function exportDialog(){
-  modal('Export & backup',`<p>${total(count(p.draft),'word')} in the draft. Copy it, then paste in Google Docs with Ctrl+V.</p>`+
+  modal('Export & backup',(chaptered(p)
+    ? `<p>${total(wordCount(p),'word')} across ${total(p.groups.length,'chapter')}. Whole-story exports include chapter headings and prose. Summaries and author’s notes stay in the project backup.</p>`+
+      action('copyCurrent','copy','Copy '+group.label+' text')+action('chapterText','file-text','Save '+group.label+' (.txt)')+'<hr>'
+    : `<p>${total(wordCount(p),'word')} in the draft. Copy it, then paste in Google Docs with Ctrl+V.</p>`)+
     action('docs','external-link',p.doc?'Copy draft & open linked Doc':'Copy draft & open a new Doc')+
-    action('copy','copy','Copy draft')+action('word','file-down','Save manuscript (.docx)')+action('text','file-text','Save draft (.txt)')+
+    action('copy','copy',chaptered(p)?'Copy entire story':'Copy draft')+action('word','file-down','Save manuscript (.docx)')+action('text','file-text',chaptered(p)?'Save entire story (.txt)':'Save draft (.txt)')+
     '<hr>'+action('backup','download','Back up this project (.json)')+action('drive','folder-open',p.folder?'Open linked Drive folder':'Open Google Drive')+action('links','link-2','Manage Google links')+
     '<p>Projects save on this computer. Upload a backup to Drive to keep a separate copy.</p>')
 }
@@ -283,19 +367,19 @@ function linkDialog(){
     update()
   })
 }
-async function download(data,ext){
-  const name=p.name
+async function download(data,ext,name=p.name){
   try{
     const bytes=data instanceof Blob ? new Uint8Array(await data.arrayBuffer()) : new TextEncoder().encode(data)
     if(await bridge.export(name,ext,bytes)) toast(ext==='json'?'Project backup saved':'Draft exported')
   }catch(e){toast('Could not export. '+e.message)}
 }
-async function copyDraft(open){
-  if(!p.draft.trim()){toast('Write something in Draft first.');return}
+async function copyDraft(open,current=false){
+  const text=current?currentDraft().draft:storyText(p)
+  if(!text.trim()){toast('Write something in Draft first.');return}
   try{
-    if(bridge.copy(p.draft).error) throw Error('Clipboard unavailable')
+    if(bridge.copy(text).error) throw Error('Clipboard unavailable')
   }catch{
-    modal('Copy manually',area('Select all and copy this draft',p.draft)+(open?action('openDoc','external-link','Open Google Docs'):''))
+    modal('Copy manually',area('Select all and copy this draft',text)+(open?action('openDoc','external-link','Open Google Docs'):''))
     $('dialog textarea').select()
     return
   }
@@ -339,8 +423,10 @@ function insert(piece,append=false){
   }
 }
 function saveDraft(){
-  p.draft=$('#draft').value
-  document.querySelectorAll('.wc').forEach(el=>el.textContent=total(count(p.draft),'word'))
+  currentDraft().draft=$('#draft').value
+  const words=count(currentDraft().draft)
+  $('#draftCount').textContent=total(words,'word')
+  $('.wc').textContent=total(otherWords+words,'word')
   resetSaveTimer()
 }
 function switchTab(tab){
@@ -368,6 +454,35 @@ const commands={
   scene:id=>{selected=id;render();if(innerWidth<=760) $('.detail').scrollIntoView({block:'start'})},
   addScene:id=>{collapsed=false;sceneDialog(true,id)},editScene:()=>sceneDialog(false),
   addGroup:()=>groupDialog(),group:groupDialog,
+  writeChapter:()=>switchTab('Draft'),
+  previous:()=>selectChapter(p.groups[p.groups.indexOf(group)-1]),
+  next:()=>selectChapter(p.groups[p.groups.indexOf(group)+1]),
+  readStory,
+  convert:()=>modal('Make a chaptered copy',field('name','Project title',p.name+' (Chapters)')+
+    '<p>Each section becomes a chapter. Your entire draft starts in Chapter 1. Use Split at cursor to divide the text. Your original project stays in Projects.</p>',
+    'Create copy',d=>choose(chapterCopy(p,d.name.trim()),true)),
+  split:()=>{
+    const editor=$('#draft')
+    const pos=editor.selectionStart
+    if(pos===0||pos===editor.value.length||pos!==editor.selectionEnd){
+      toast('Place the cursor between two passages in your draft.')
+      editor.focus()
+      return
+    }
+    chapterDialog(null,pos)
+  },
+  deleteChapter:id=>{
+    const g=p.groups.find(x=>x.id===id)
+    if(!g||p.groups.length<2) return
+    confirmDelete('Delete '+heading(g)+' with '+total(count(g.draft),'word')+', its scenes, summary and author’s notes? Note cards will remain unclipped.',()=>{
+      const removed=new Set(g.scenes.map(s=>s.id))
+      for(const n of p.notes) if(removed.has(n.scene)) n.scene=''
+      const index=p.groups.indexOf(g)
+      p.groups.splice(index,1)
+      numberChapters(p)
+      if(group===g) selected=(p.groups[index]||p.groups.at(-1)).scenes[0].id
+    })
+  },
   removeGroup:id=>{p.groups=p.groups.filter(g=>g.id!==id);update()},
   sceneMenu,up:()=>moveScene(-1),down:()=>moveScene(1),
   status:()=>modal('Scene status',statuses.map((s,j)=>action('setStatus',j===scene.status?'check':'circle-check',s,j)).join('')),
@@ -375,6 +490,7 @@ const commands={
   deleteScene:()=>confirmDelete('Delete this scene? Its notes will stay in Notes, unclipped.',()=>{
     clips(selected).forEach(n=>n.scene='')
     group.scenes.splice(group.scenes.indexOf(scene),1)
+    ensureScene(group)
   }),
   addNote:()=>noteDialog(),editNote:noteDialog,
   clip:id=>{
@@ -404,12 +520,16 @@ const commands={
   appendScene:()=>insert(scene,true),insert:(_,el)=>insert(source(el)),
   undo:()=>{$('#draft').focus();document.execCommand('undo')},
   redo:()=>{$('#draft').focus();document.execCommand('redo')},
+  copyCurrent:()=>copyDraft(false,true),docsCurrent:()=>copyDraft(true,true),
   docs:()=>copyDraft(true),copy:()=>copyDraft(false),openDoc,
   word:()=>download(manuscript(p),'docx'),
-  text:()=>download(p.draft,'txt'),backup:()=>download(JSON.stringify({version:1,project:p},null,2),'json'),
+  chapterText:()=>download(group.draft,'txt',p.name+' - '+group.label),
+  text:()=>download(storyText(p),'txt'),backup:()=>download(JSON.stringify({version:1,project:p},null,2),'json'),
   import:importBackup,
   drive:()=>google(p.folder||'https://drive.google.com/drive/my-drive'),
   help:()=>modal('Using Storywell',`<p>Start with Projects → New project. The Last Lightkeeper is an editable example.</p>
+    <p>Choose Chapters in New project, or make a chaptered copy from Projects. Use the pencil in Draft to edit the title, position, summary and author’s notes. Split at cursor starts a new chapter with the text that follows.</p>
+    <p>Copy chapter copies just the prose. Entire story previews all chapters with summaries and notes. Export saves the manuscript with chapter headings.</p>
     <p>Use + to add scenes. Drag rows to reorder them or move cards onto a scene to clip them there. Click a card to edit it.</p>
     <p>Drop a card or scene on Draft to append its text. Within Draft, drag a piece to a specific spot or click it to insert at the cursor.</p>
     <p>Set shortcuts under Projects → Google Docs & Drive links. Use Export to copy a draft, save a Word document or make a backup.</p><p>Ctrl+1, 2 and 3 switch tabs. Ctrl+S saves locally. Ctrl+Shift+S backs up your project. Use Ctrl+O to restore a backup from any edition of Storywell.</p>`)
@@ -433,7 +553,13 @@ document.addEventListener('change',e=>{
     else filter=value
     $('.grid').innerHTML=notesGrid()
   }
+  if(id==='chapter') selectChapter(p.groups.find(g=>g.id===value))
   if(id==='source'){
+    if(chaptered(p) && !group.scenes.some(s=>s.id===value)){
+      selected=value
+      update()
+      return
+    }
     selected=value
     sync()
     const wrapper=document.createElement('div')
@@ -484,6 +610,7 @@ document.addEventListener('drop',e=>{
     const index=to.scenes.findIndex(s=>s.id===id)
     origin.scenes.splice(origin.scenes.indexOf(piece),1)
     to.scenes.splice(index,0,piece)
+    ensureScene(origin)
     selected=piece.id
   }
   update()

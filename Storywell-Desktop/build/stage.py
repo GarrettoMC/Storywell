@@ -29,7 +29,7 @@ else:
     control=root/'DEBIAN'
     control.mkdir(exist_ok=True)
     (control/'control').write_text(f"""Package: storywell
-Version: 1.0.0
+Version: 1.1.0
 Architecture: amd64
 Section: editors
 Priority: optional

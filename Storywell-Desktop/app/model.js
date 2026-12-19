@@ -1,4 +1,6 @@
+export const chaptered = p => p.template === 'Chapters'
 export const templates = {
+  'Chapters': [['Chapter 1','','First scene']],
   'Three-act structure': [
     ['Act I', 'Setup', 'Opening image', 'Inciting incident', 'Crossing the threshold'],
     ['Act II', 'Confrontation', 'First obstacle', 'Midpoint reversal', 'All is lost'],
@@ -31,8 +33,36 @@ export const uid = () => crypto.randomUUID()
 export const scenes = p => p.groups.flatMap(g=>g.scenes)
 export const count = s => (s.match(/\S+/gu)||[]).length
 export const newScene = title => ({id:uid(),title,body:'',status:0})
+export function newChapter(title='',draft=''){
+  return {id:uid(),label:'Chapter 1',title,summary:'',authorNotes:'',draft,scenes:[newScene('First scene')]}
+}
+export function numberChapters(p){
+  p.groups.forEach((g,index)=>{g.label='Chapter '+(index+1)})
+}
+export const heading = g => g.label + (g.title?' · '+g.title:'')
+export const storyText = p => chaptered(p)
+  ? p.groups.map(g=>heading(g)+'\n\n'+g.draft).join('\n\n')
+  : p.draft
+export const wordCount = p => chaptered(p)
+  ? p.groups.reduce((sum,g)=>sum+count(g.draft),0)
+  : count(p.draft)
+
+// Keep the original project intact. A continuous manuscript has no reliable
+// scene boundaries, so leave it together until the writer chooses a split.
+export function chapterCopy(source,name){
+  const p=restore({version:1,project:source})
+  p.name=name
+  p.template='Chapters'
+  p.groups=p.groups.map((g,n)=>({
+    ...newChapter(heading(g),n===0?p.draft:''),
+    scenes:g.scenes.length?g.scenes:[newScene('First scene')]
+  }))
+  p.draft=''
+  numberChapters(p)
+  return p
+}
 export function create(name,template){
-  return {id:uid(),name,template,draft:'',doc:'',folder:'',notes:[],groups:templates[template].map(
+  return {id:uid(),name,template,draft:'',doc:'',folder:'',notes:[],groups:template==='Chapters'?[newChapter()]:templates[template].map(
     ([label,title,...items])=>({id:uid(),label,title,scenes:items.map(newScene)}))}
 }
 export function sample(){
@@ -79,13 +109,25 @@ export function restore(input){
   check(Object.hasOwn(templates,raw.template))
   const p=create(title(raw.name),raw.template), ids=new Map()
   p.draft=str(raw.draft)
-  p.groups=raw.groups.map(g=>({id:uid(),label:title(g.label),title:title(g.title),scenes:g.scenes.map(s=>{
+  p.groups=raw.groups.map(g=>({id:uid(),label:title(g.label),title:chaptered(p)?str(g.title):title(g.title),scenes:g.scenes.map(s=>{
     check(!ids.has(title(s.id)) && Number.isInteger(s.status) && statuses[s.status])
     const item=newScene(title(s.title))
     ids.set(s.id,item.id)
     return {...item,body:str(s.body),status:s.status}
   })}))
   check(ids.size)
+  if(chaptered(p)){
+    check(p.draft==='')
+    p.groups.forEach((g,n)=>{
+      const source=raw.groups[n]
+      check(g.scenes.length)
+      g.draft=str(source.draft)
+      g.summary=str(source.summary)
+      g.authorNotes=str(source.authorNotes)
+    })
+    numberChapters(p)
+    if(raw.activeChapter) p.activeChapter=p.groups[raw.groups.findIndex(g=>g.id===raw.activeChapter)]?.id
+  }
   p.notes=raw.notes.map(n=>{
     check(Object.hasOwn(categories,n.kind) && (n.scene===''||ids.has(n.scene)))
     return {id:uid(),title:title(n.title),kind:n.kind,body:str(n.body),scene:ids.get(n.scene)||''}

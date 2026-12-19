@@ -1,7 +1,7 @@
 {
   "name": "storywell",
   "productName": "Storywell",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Creative writing with scenes, note cards and a manuscript.",
   "main": "main.cjs",
   "type": "module",

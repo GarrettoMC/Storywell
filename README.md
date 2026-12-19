@@ -2,6 +2,12 @@
 
 Write a story from the first scene outline to a finished manuscript. Storywell runs offline on a 64-bit Windows or Linux desktop and saves your work locally.
 
+## Chapters in the 1.1.0 source
+
+Choose **Projects → New project → Chapters** for numbered chapters with separate drafts, summaries and author’s notes. **Projects → Make a chaptered copy** preserves an existing project. Use **Split at cursor** in Draft to divide the manuscript. Export a chapter as text or save the full manuscript as Word or plain text.
+
+The installers below are for 1.0.0. Chaptered projects require 1.1.0 or later. See the [desktop guide](Storywell-Desktop/README.md) and [build instructions](Storywell-Desktop/BUILD.md).
+
 ## Download version 1.0.0
 
 Open **Releases** on this repository and choose one file from the release assets.
@@ -18,7 +24,7 @@ The Windows builds are unsigned. [SHA-256 checksums](SHA256SUMS.txt) are availab
 
 ## Try it
 
-1. **Outline** — Start with the editable lighthouse story or choose **Projects → New project** and pick one of 11 structures.
+1. **Outline** — Start with the editable lighthouse story or choose **Projects → New project** and choose a structure.
 2. **Notes** — Give each card a category and clip it to a scene. Drag cards between scenes in the outline.
 3. **Draft** — Drop a scene or note onto the Draft tab to append it. Inside the editor, drag a piece to a specific spot or click it to insert at the cursor.
 
