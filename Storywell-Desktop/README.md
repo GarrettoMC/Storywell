@@ -7,7 +7,7 @@ Linux Mint Cinnamon, 64-bit
 Open storywell_1.1.0_amd64.deb in the package installer. Select Install Package and then open Menu → Office → Storywell. For a terminal installation from the download folder, use sudo apt install ./storywell_1.1.0_amd64.deb. Targets Mint 21 and 22 on Intel or AMD PCs. Some system libraries may need to be downloaded during installation.
 
 Interactive walkthrough
-Open Help → Interactive walkthrough or press F2. Use the arrow keys to step through the lessons, click screenshots to enlarge them and choose Lessons to jump to a topic. Choose Script to see the voice-over text. The opening screen lets you save the script and The Silent Bell practice project. In the editor, press Ctrl+O to restore the practice file as a separate project. F1 opens quick help.
+Click Tutorial in the top bar, choose Help → Interactive walkthrough or press F2. The guide opens in the main window. Click Back to writing to return to the editor. Reopening Tutorial during the same session keeps your place. Use the arrow keys to step through the lessons, click screenshots to enlarge them and choose Lessons to jump to a topic. Choose Script to see the voice-over text. The opening screen lets you save the script and The Silent Bell practice project. In the editor, press Ctrl+O to restore the practice file as a separate project. F1 opens quick help.
 
 Getting started
 Open Projects → New project, or try the editable lighthouse story. Each template creates a separate project. Click the pencil to edit a scene. Assign cards using the paperclip line under a card in Notes. In Outline, drag a card onto another scene to move it. Drop a card or scene on the Draft tab to append it. In Draft, drag a piece to the desired position or click it to insert at the cursor.

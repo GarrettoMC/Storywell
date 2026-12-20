@@ -4,9 +4,15 @@ Write a story from the first scene outline to a finished manuscript. Storywell r
 
 ## Interactive writing walkthrough
 
-Open **Help → Interactive walkthrough** or press **F2** in the desktop app. The 66 lessons use *The Silent Bell* to show how scenes become chapters. The walkthrough opens beside the editor and includes the practice project and narration script. **F1** still opens quick help.
+Click **Tutorial** in the top bar, choose **Help → Interactive walkthrough**, or press **F2**. The 66 slides open inside Storywell’s main window. Choose **Back to writing** to practice, then reopen the tutorial to resume your lesson during the same session. **F1** opens quick help.
 
-To update an existing **1.1.0** Windows installation, close Storywell and download this repository with **Code → Download ZIP**. Extract it, open `Storywell-Desktop/app`, and copy **both** `main.cjs` and `Storywell-Walkthrough.html` into `%LOCALAPPDATA%\Programs\Storywell\resources\app`. Replace the old main file and reopen Storywell. For a portable copy, use the `resources\app` folder beside Storywell.exe. Leave the Writing folder alone.
+The opening slide includes the voice-over script and *The Silent Bell* practice project. Save the JSON file and press **Ctrl+O** in the editor to restore it as a separate project.
+
+### Updating an existing Windows 1.1.0 installation
+
+Close Storywell before updating. The [Windows update builder](Storywell-Desktop/build/Build-TutorialUpdate.ps1) produces an offline updater for the standard per-user installation. It verifies the application files and backs them up before applying changes.
+
+For a manual update, choose **Code → Download ZIP**, extract the archive and open `Storywell-Desktop/app`. Copy `main.cjs`, `app.js`, `index.html`, `style.css` and `Storywell-Walkthrough.html` together to `%LOCALAPPDATA%\Programs\Storywell\resources\app`. For a portable copy, use the `resources\app` folder beside Storywell.exe. Keep a backup of the old application files and leave the Writing folder alone.
 
 ## Chapters in the 1.1.0 source
 

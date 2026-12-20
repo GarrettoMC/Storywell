@@ -249,3 +249,32 @@ hr{border:none;border-top:1px solid var(--line);margin:14px 0}
 }
 .unsaved #saved{display:flex;position:fixed;bottom:5px;right:5px;background:#a53325;color:white;padding:6px 10px;border-radius:8px}
 .unsaved #saved svg{color:white}
+
+/* The walkthrough sits over the live editor, including any open edit form. */
+#walkthrough{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:none;border-radius:0;background:#fcfbf6;overflow:hidden}
+#walkthrough iframe{border:0;width:100%;height:100%}
+#walkthrough iframe:not([hidden]){display:block}
+#guide-loading:not([hidden]){display:flex;align-items:center;justify-content:center;gap:18px;height:100%}
+html:has(#walkthrough[open]){overflow:hidden}
+#tutorial-toggle{color:var(--green);gap:6px;font-weight:650;padding-inline:7px}
+.bar nav{position:static;transform:none;margin-inline:auto}
+.bar .tools{margin-left:0;gap:12px}
+@media(min-width:761px) and (max-width:1150px){
+  .bar{gap:6px}
+  .bar nav{gap:0}
+  .bar nav button{padding-inline:9px}
+  .bar .tools{gap:5px}
+  .brand:after{display:none}
+}
+@media(max-width:840px){
+  #tutorial-toggle svg{display:none}
+  #tutorial-toggle{padding-inline:3px}
+  .bar .tools{gap:5px}
+}
+@media(max-width:760px){
+  .bar .tools{margin-left:auto}
+}
+@media(max-width:510px){
+  #tutorial-toggle svg{display:block}
+  #tutorial-toggle span{display:none}
+}

@@ -92,7 +92,7 @@ function render(){
   document.body.dataset.page=page
   $('#projects').innerHTML=i('folder',17)+'Projects'+i('chevron-down',14)
   $('nav').innerHTML=['Outline','Notes','Draft'].map((tab,n)=>`<button data-do="tab" data-id="${tab}" aria-current="${page===tab?'page':'false'}">${i(['list-tree','sticky-note','pen-line'][n],19)}${tab}</button>`).join('')
-  $('.tools').innerHTML=`<span id="saved">${saveLabel()}</span><button class="primary" data-do="export">${i('upload',16)}Export ${i('chevron-down',15)}</button>`
+  $('.tools').innerHTML=`<button type="button" id="tutorial-toggle" data-do="tutorial" title="Interactive walkthrough (F2)" aria-label="Tutorial">${i('circle-help',17)}<span>Tutorial</span></button><span id="saved">${saveLabel()}</span><button class="primary" data-do="export">${i('upload',16)}Export ${i('chevron-down',15)}</button>`
   $('#cover').innerHTML=`<div class="title"><h1>${esc(p.name)}</h1>${button('rename','pencil','Rename project')}</div>
     <div class="stats"><button data-do="templates">${i('layers',16)}${esc(p.template)}${i('chevron-down',14)}</button>
     ${chaptered(p)?`<span>${i('book-open',16)}${total(p.groups.length,'chapter')}</span>`:''}
@@ -439,7 +439,33 @@ function source(el){
   const list=el.dataset.piece==='scene'?items:p.notes
   return list.find(x=>x.id===el.dataset.id)
 }
+const guide=$('#walkthrough')
+const lessons=guide.querySelector('iframe')
+let lastFocus
+function toggleTutorial(){
+  if(guide.open){ guide.close(); return }
+  if(pending) save()
+  lastFocus=document.activeElement
+  if(!lessons.hasAttribute('src')) lessons.src='Storywell-Walkthrough.html'
+  guide.showModal()
+  if(!lessons.hidden) lessons.contentWindow.focus()
+}
+$('#return-editor').onclick=()=>guide.close()
+guide.addEventListener('close',()=>{
+  lessons.contentWindow.postMessage('storywell:pause','*')
+  if(lastFocus?.isConnected) lastFocus.focus({preventScroll:true})
+})
+window.addEventListener('message',event=>{
+  if(event.source!==lessons.contentWindow)return
+  if(event.data==='storywell:ready'){
+    $('#guide-loading').hidden=true
+    lessons.hidden=false
+    if(guide.open) lessons.contentWindow.focus()
+  }
+  if(event.data==='storywell:return' && guide.open) guide.close()
+})
 const commands={
+  tutorial:toggleTutorial,
   projects:projectDialog,templates:newProject,export:exportDialog,links:linkDialog,
   close:()=>dialog.close(),
   tab:switchTab,
@@ -527,7 +553,7 @@ const commands={
   text:()=>download(storyText(p),'txt'),backup:()=>download(JSON.stringify({version:1,project:p},null,2),'json'),
   import:importBackup,
   drive:()=>google(p.folder||'https://drive.google.com/drive/my-drive'),
-  help:()=>modal('Using Storywell',`<p>Start with Projects → New project. The Last Lightkeeper is an editable example.</p>
+  help:()=>modal('Using Storywell',`${action('tutorial','book-open','Interactive walkthrough (F2)')}<p>Start with Projects → New project. The Last Lightkeeper is an editable example.</p>
     <p>Choose Chapters in New project, or make a chaptered copy from Projects. Use the pencil in Draft to edit the title, position, summary and author’s notes. Split at cursor starts a new chapter with the text that follows.</p>
     <p>Copy chapter copies just the prose. Entire story previews all chapters with summaries and notes. Export saves the manuscript with chapter headings.</p>
     <p>Use + to add scenes. Drag rows to reorder them or move cards onto a scene to clip them there. Click a card to edit it.</p>
@@ -616,6 +642,8 @@ document.addEventListener('drop',e=>{
   update()
 })
 function runCommand(name){
+  if(name==='tutorial') return toggleTutorial()
+  if(guide.open) return
   if(dialog.open){
     if(name==='save' && submitHandler) dialog.querySelector('form').requestSubmit()
     return

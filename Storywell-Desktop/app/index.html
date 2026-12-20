@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; frame-src 'none'; form-action 'none'; connect-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; frame-src 'self'; form-action 'none'; connect-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Storywell</title>
 <link rel="icon" href="assets/32.png">
@@ -21,6 +21,10 @@
   <div id="view"></div>
 </main>
 <dialog></dialog>
+<dialog id="walkthrough" aria-label="Storywell tutorial">
+  <div id="guide-loading">Opening the tutorial… <button type="button" class="bordered" id="return-editor">Back to writing</button></div>
+  <iframe title="Storywell writing tutorial" sandbox="allow-scripts allow-downloads" hidden></iframe>
+</dialog>
 <div role="status" id="toast" hidden></div>
 </body>
 </html>

@@ -11,39 +11,6 @@ const directory = join(app.getPath('userData'),'Writing')
 const page = join(__dirname,'index.html')
 const icon = join(__dirname,'assets','storywell.png')
 let win
-let tutorial
-
-async function openWalkthrough() {
-  if (tutorial && !tutorial.isDestroyed()) {
-    if (tutorial.isMinimized()) tutorial.restore()
-    tutorial.show()
-    tutorial.focus()
-    return
-  }
-  const guide = new BrowserWindow({
-    title:'Storywell walkthrough', width:1280, height:840, minWidth:420, minHeight:480,
-    parent:win, modal:false, show:false, icon, backgroundColor:'#fcfbf6',
-    webPreferences:{sandbox:true, contextIsolation:true, nodeIntegration:false, webviewTag:false}
-  })
-  tutorial=guide
-  guide.removeMenu()
-  guide.webContents.setWindowOpenHandler(()=>({action:'deny'}))
-  guide.webContents.on('will-navigate',event=>event.preventDefault())
-  guide.on('closed',()=>{if(tutorial===guide) tutorial=null})
-  guide.webContents.on('before-input-event',(event,input)=>{
-    if(input.type!=='keyDown') return
-    if(input.control && input.key.toLowerCase()==='w'){event.preventDefault();guide.close()}
-    else if(input.key==='F11'){event.preventDefault();guide.setFullScreen(!guide.isFullScreen())}
-  })
-  try {
-    await guide.loadFile(join(__dirname,'Storywell-Walkthrough.html'))
-    if(!guide.isDestroyed()) guide.show()
-  } catch(error) {
-    if(guide.isDestroyed()) return
-    guide.destroy()
-    if(!win.isDestroyed()) dialog.showMessageBox(win,{type:'error',message:'Could not open the Storywell walkthrough.',detail:error.message})
-  }
-}
 
 function command(name) {
   return () => win.webContents.send('command',name)
@@ -63,8 +30,7 @@ function menu() {
     {label:'&View',submenu:[
       item('Outline','Ctrl+1','Outline'), item('Notes','Ctrl+2','Notes'),item('Draft','Ctrl+3','Draft'),
       sep,{role:'resetZoom'},{role:'zoomIn'},{role:'zoomOut'},{role:'togglefullscreen',accelerator:'F11'}]},
-    {label:'&Help',submenu:[{label:'Interactive walkthrough',accelerator:'F2',click:openWalkthrough},
-      item('Using Storywell','F1','help'),sep,{label:'About Storywell',click:()=>dialog.showMessageBox(win,{
+    {label:'&Help',submenu:[item('Interactive walkthrough','F2','tutorial'),item('Using Storywell','F1','help'),{label:'About Storywell',click:()=>dialog.showMessageBox(win,{
       title:'About Storywell',message:'Storywell '+app.getVersion(),icon,
       detail:'Outline, Notes and Draft\n\nWriting is saved on this computer. Make regular project backups under File. Google links open in your default browser.'
     })}]}
